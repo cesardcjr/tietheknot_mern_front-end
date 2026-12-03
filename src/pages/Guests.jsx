@@ -11,6 +11,7 @@ const CATEGORIES = [
   "Family",
   "Friends",
   "VIP",
+  "Companion",
   "Others",
 ];
 
@@ -753,7 +754,8 @@ export default function Guests() {
             <div className="form-group">
               <label>Category</label>
               <select
-                value={form.category}
+                disabled={Boolean(modal.parent)}
+                value={modal.parent ? "Companion" : form.category}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, category: e.target.value }))
                 }
