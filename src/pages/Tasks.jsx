@@ -53,8 +53,17 @@ export default function Tasks() {
   };
 
   const quickUpdate = async (t, status) => {
-    const res = await api.updateTask(t._id, { ...t, status });
-    patchData(tasks.map(x => x._id === t._id ? res.data : x));
+    try {
+      const res = await api.updateTask(t._id, { status });
+      patchData(tasks.map(x => x._id === t._id ? res.data : x));
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Unable to update status',
+        text: err.response?.data?.message || 'Please try again.',
+        confirmButtonColor: '#226b45',
+      });
+    }
   };
 
   const resetAll = async () => {

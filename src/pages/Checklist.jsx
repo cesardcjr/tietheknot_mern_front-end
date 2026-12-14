@@ -47,8 +47,17 @@ export default function Checklist() {
   };
 
   const toggleItem = async (item, checked) => {
-    const res = await api.updateChecklistItem(item._id, { ...item, checked });
-    patchData(checklist.map(i => i._id === item._id ? res.data : i));
+    try {
+      const res = await api.updateChecklistItem(item._id, { checked });
+      patchData(checklist.map(i => i._id === item._id ? res.data : i));
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Unable to update checklist',
+        text: err.response?.data?.message || 'Please try again.',
+        confirmButtonColor: '#226b45',
+      });
+    }
   };
 
   const deleteItem = async (item) => {
