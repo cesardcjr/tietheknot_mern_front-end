@@ -59,6 +59,10 @@ export default function Expenses() {
 
   const budget = expenseSettings.budget || 0;
   const totalExp = expenses.reduce((a, e) => a + Number(e.cost || 0), 0);
+  const totalSettled = expenses.reduce((total, expense) => {
+    const payment = expense.paymentStatus === 'Paid' ? expense.cost : expense.downpayment;
+    return total + Number(payment || 0);
+  }, 0);
   const remaining = budget - totalExp;
   const totalBalanceUnpaid = expenses.reduce((a, e) => e.paymentStatus === 'Paid' ? a : a + (Number(e.cost || 0) - Number(e.downpayment || 0)), 0);
   const expPct = budget > 0 ? Math.min(100, (totalExp / budget) * 100) : 0;
