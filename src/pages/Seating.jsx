@@ -6,7 +6,7 @@ import * as api from '../api';
 
 const DEFAULT_CANVAS_WIDTH = 1200;
 const DEFAULT_CANVAS_HEIGHT = 700;
-const CATEGORIES = ['Principal', 'Secondary', 'Family', 'Friends', 'VIP', 'Others'];
+const CATEGORIES = ['Principal', 'Secondary', 'Family', 'Friends', 'VIP', 'Companion', 'Others'];
 const newId = () => globalThis.crypto?.randomUUID?.() || `element-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -360,7 +360,19 @@ export default function Seating() {
           {selected && <><div className="floor-selected-type">{selected.type === 'table' ? `${selected.tableKind} table` : selected.type === 'chair' ? 'individual chair' : selected.shapeKind}</div><div className="form-group"><label>Label</label><input value={selected.label} maxLength="80" onChange={(event) => setElement(selected.id, { label: event.target.value })} onBlur={() => persistPlan(planRef.current)} /></div>
             {selected.type === 'table' && <div className="form-group"><label>Seats {selected.tableKind === 'presidential' && <span>(max 24)</span>}</label><input type="number" min={Math.max(1, occupiedPax(selected))} max={selected.tableKind === 'presidential' ? 24 : 50} value={selected.seatCount} onChange={(event) => setElement(selected.id, { seatCount: clamp(Number(event.target.value), Math.max(1, occupiedPax(selected)), selected.tableKind === 'presidential' ? 24 : 50) })} onBlur={() => persistPlan(planRef.current)} /></div>}
             <div className="floor-property-grid"><div className="form-group"><label>Width</label><input key={`${selected.id}-width-${Math.round(selected.width)}`} type="number" min="40" max={canvasWidth - selected.x} defaultValue={Math.round(selected.width)} onBlur={(event) => { setElement(selected.id, { width: clamp(Number(event.target.value) || selected.width, 40, canvasWidth - selected.x) }); window.setTimeout(() => persistPlan(planRef.current), 0); }} /></div><div className="form-group"><label>Height</label><input key={`${selected.id}-height-${Math.round(selected.height)}`} type="number" min="40" max={canvasHeight - selected.y} defaultValue={Math.round(selected.height)} onBlur={(event) => { setElement(selected.id, { height: clamp(Number(event.target.value) || selected.height, 40, canvasHeight - selected.y) }); window.setTimeout(() => persistPlan(planRef.current), 0); }} /></div></div>
-            <div className="form-group"><label>Rotation</label><input type="range" min="-180" max="180" value={selected.rotation || 0} onChange={(event) => setElement(selected.id, { rotation: Number(event.target.value) })} onPointerUp={() => persistPlan(planRef.current)} /><span className="floor-range-value">{selected.rotation || 0}°</span></div>
+            <div className="form-group"><label htmlFor="floor-rotation">Rotation (degrees)</label>
+              <input key={selected.id} id="floor-rotation" type="number" step="any" defaultValue={selected.rotation || 0}
+                onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+                onBlur={({ currentTarget }) => {
+                  const angle = currentTarget.valueAsNumber;
+                  const rotation = Number.isFinite(angle) ? angle % 360 : selected.rotation || 0;
+                  const normalized = rotation > 180 ? rotation - 360 : rotation < -180 ? rotation + 360 : rotation;
+                  currentTarget.value = String(normalized);
+                  if (normalized !== (selected.rotation || 0)) {
+                    setElement(selected.id, { rotation: normalized });
+                    persistPlan(planRef.current);
+                  }
+                }} /></div>
             {selected.type === 'table' && <button className="btn-primary floor-manage-btn" onClick={() => openTable(selected)}><i className="fa fa-users" /> Manage guests</button>}<button className="btn-outline btn-danger-outline floor-delete-btn" onClick={() => deleteElement(selected)}><i className="fa fa-trash" /> Delete element</button></>}
         </aside>
       </div>
