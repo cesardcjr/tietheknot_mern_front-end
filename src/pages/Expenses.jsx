@@ -136,24 +136,18 @@ export default function Expenses() {
       </div>
 
       <div className="budget-dashboard">
-        <div className="budget-top-summary">
-          <div className="budget-item">
-            <div className="budget-edit-row">
-              <span className="budget-label">Total Budget</span>
-              <button className="btn-edit-budget" aria-label="Edit total budget" onClick={editBudget}><i className="fa fa-pencil" aria-hidden="true" /></button>
-            </div>
+        <div className="budget-item budget-total-card">
+          <span className="budget-label">Total Budget</span>
+          <div className="budget-edit-row">
             <span className="budget-val">₱{fmt(budget)}</span>
-          </div>
-          <div className="budget-item">
-            <span className="budget-label">Total Settled</span>
-            <span className="budget-val remain">₱{fmt(totalSettled)}</span>
-            <span className="budget-summary-date">As of {summaryDateFormatter.format(summaryDate)}</span>
+            <button className="btn-edit-budget" aria-label="Edit total budget" onClick={editBudget}><i className="fa fa-pencil" aria-hidden="true" /></button>
           </div>
         </div>
         <div className="budget-summary">
           <div className="budget-item budget-expenses-log">
             <span className="budget-label">Current Expenses Log</span>
             <span className="budget-val spent">₱{fmt(totalExp)}</span>
+            <span className="budget-summary-date">As of {summaryDateFormatter.format(summaryDate)}</span>
           </div>
           <div className="budget-item"><span className="budget-label">Remaining Budget</span><span className={`budget-val ${remaining < 0 ? 'over' : 'remain'}`}>₱{fmt(remaining)}{remaining < 0 && <i className="fa fa-triangle-exclamation" style={{ fontSize: '0.8em' }} />}</span></div>
           <div className="budget-item"><span className="budget-label">Total Balance Unpaid</span><span className="budget-val spent">₱{fmt(totalBalanceUnpaid)}</span></div>

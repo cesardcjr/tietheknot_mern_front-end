@@ -63,18 +63,35 @@ function SponsorList({ label, guests }) {
   );
 }
 
-const companionsFor = (guests, main) => {
-  const listed = main.remarks?.startsWith("Companions: ")
-    ? main.remarks.slice("Companions: ".length).split(", ").map((name) => name.toLowerCase())
-    : [];
-  return guests.filter((guest) => guest._id !== main._id && (
-    guest.companionOf === main._id ||
-    (!guest.companionOf && listed.includes(guest.name.toLowerCase()) && guest.remarks === `Companion of ${main.name}`)
-  ));
-};
+function resolveGuestList(records = []) {
+  const byId = new Map(records.map((guest) => [guest._id, guest]));
+  const legacyParents = new Map();
+  for (const main of records) {
+    if (!main.remarks?.startsWith("Companions: ")) continue;
+    const names = main.remarks.slice("Companions: ".length).split(", ");
+    legacyParents.set("Companion of " + main.name, {
+      main, names: new Set(names.map((name) => name.toLowerCase())),
+    });
+  }
+  const parents = new Map();
+  const children = new Map();
+  const guests = records.map((guest) => {
+    const legacy = legacyParents.get(guest.remarks);
+    const parent = guest.companionOf ? byId.get(guest.companionOf)
+      : legacy?.names.has(guest.name.toLowerCase()) ? legacy.main : null;
+    if (!parent || parent._id === guest._id) return guest;
+    const child = guest.category === "Companion" ? guest : { ...guest, category: "Companion" };
+    parents.set(child._id, parent);
+    if (!children.has(parent._id)) children.set(parent._id, []);
+    children.get(parent._id).push(child);
+    return child;
+  });
+  return { guests, parents, children };
+}
 
 export default function Guests() {
   const { eventData, setEventData } = useApp();
+  const { guests, parents, children } = React.useMemo(() => resolveGuestList(eventData?.guests), [eventData?.guests]);
   const [modal, setModal] = useState(null); // null | {mode: 'add'|'edit', guest?: obj}
   const [page, setPage] = useState(1);
   const [sortOrder, setSortOrder] = useState("default"); // 'default', 'ascending', or 'listedBy'
@@ -138,7 +155,7 @@ export default function Guests() {
       </div>
     );
 
-  const { guestSettings = {}, guests = [], nominatedGuests = [] } = eventData;
+  const { guestSettings = {}, nominatedGuests = [] } = eventData;
   const expected = guestSettings.expectedGuests || 0;
   const totalPax = guests.reduce((total, guest) => total + Number(guest.pax || 1), 0);
   const pct =
@@ -297,8 +314,8 @@ export default function Guests() {
     setModal({ mode: "add" });
   };
   const openEdit = (g) => {
-    const parent = guests.find((main) => companionsFor(guests, main).some((child) => child._id === g._id));
-    const linked = parent ? [] : companionsFor(guests, g);
+    const parent = parents.get(g._id);
+    const linked = children.get(g._id) || [];
     const partyPax = Number(g.pax || 1) + linked.length;
     setCompanions(Array.from({ length: partyPax - 1 }, (_, index) =>
       linked[index] ? { id: linked[index]._id, name: linked[index].name } : { id: "", name: "" },
@@ -755,7 +772,7 @@ export default function Guests() {
               <label>Category</label>
               <select
                 disabled={Boolean(modal.parent)}
-                value={modal.parent ? "Companion" : form.category}
+                value={form.category}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, category: e.target.value }))
                 }
